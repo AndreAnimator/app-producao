@@ -143,3 +143,25 @@ Por fim, o arquivo em que queremos que aconteça a substituição.
 
 2. Por que o uso de sed em pipelines de automação (CI/CD) é preferível à edição manual em editores visuais?
    Para evitar alterações indevidas, e também para evitar uso excessivo de recursos caso for um log muito grande a acabe criando gargalos no sistema.
+
+## Atividade 5: Experimentação com Inteligência Artificial
+
+O modo 777 (rwxrwxrwx) concede permissão total de leitura, escrita e execução para o proprietário, o grupo e todos os outros usuários do sistema. Em um diretório de upload, isso cria a tempestade perfeita:
+
+    Qualquer processo pode escrever: Se um atacante explorar qualquer outra vulnerabilidade (um plugin desatualizado, uma falha de path traversal) para obter uma "primitiva de escrita", ele pode depositar um arquivo malicioso (como um web shell em PHP) no diretório de uploads.
+
+    O servidor web pode executar o que foi escrito: Como o diretório tem a permissão de execução (x) para "outros", o processo do servidor web (ex: www-data) tem permissão para executar o script malicioso que o atacante acabou de escrever.
+
+    Escalonamento para RCE: O atacante simplesmente acessa o arquivo malicioso via URL, e o servidor o executa com os privilégios do usuário www-data. Um bug de baixa severidade escala para o controle total do servidor.
+
+chmod 777 é descrito como o "pior erro de permissão" e a "causa mais comum de reinfecção" em ambientes como WordPress, pois não há nenhuma razão legítima para usá-lo em um diretório sob a raiz do site.
+
+A mitigação baseia-se no Princípio do Privilégio Mínimo: o processo do servidor web deve ter apenas o acesso estritamente necessário para funcionar, e nunca permissão de execução onde ele só precisa escrever.
+
+A configuração ideal depende se você usa um único usuário para tudo ou se separa as responsabilidades (recomendado).
+
+Cenário 1: Configuração Simplificada (Web Server como Dono)
+
+Diretório de Uploads	755	O dono (www-data) pode ler, escrever e entrar no diretório. Grupo e outros podem apenas ler e entrar. Nenhum outro usuário pode escrever.
+
+Arquivos Enviados	644	O dono pode ler e escrever (se necessário), mas não executar. Grupo e outros podem apenas ler.

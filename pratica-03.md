@@ -46,3 +46,31 @@ ESse comando faz o SIGTERM (kill -15) do servidor.
 
 1. VIRT é só a alocação da memória virtual, não signnifica necessariamente que está sendo usada. SHR é a memória compartilhada com outros processos. RES é a memória física real alocada para o processo.
 2. Resident Size.
+
+## Atividade 4: Experimentação com Inteligência Artificial
+
+O kill -9 é um "puxão de tapete" que deixa o kernel e os servidores remotos com o trabalho inacabado de fechar conexões. O SIGTERM, por outro lado, é um pedido educado que permite à sua aplicação organizar a casa antes de sair. Implementar um handler para SIGTERM que pare o servidor, drene o trabalho pendente e feche os pools de conexão é uma prática essencial para manter a resiliência e a disponibilidade de qualquer serviço em produção.
+
+O problema fundamental é que o SIGKILL é irrecuperável. O kernel do Linux remove o processo imediatamente, sem dar a ele a chance de fechar soquetes (sockets) ou liberar recursos de forma organizada.
+
+1. Portas TCP em TIME_WAIT (ou FIN_WAIT_1)
+
+Quando um processo é encerrado normalmente, o kernel inicia o fechamento do soquete enviando um pacote FIN para o outro lado da conexão, seguindo o protocolo TCP. No entanto, com o kill -9, o processo morre antes de executar a chamada de sistema close().
+
+O kernel do Linux, ao detectar que o processo dono do soquete morreu, assume a responsabilidade e tenta fechar a conexão de forma "órfã" (orphaned socket). O problema é que o estado final dessa conexão, muitas vezes TIME_WAIT (ou FIN_WAIT_1 se o FIN não for entregue), possui um tempo de espera definido pelo protocolo (que pode durar até 60 segundos ou mais). Durante esse período, a combinação de endereço IP e porta local pode permanecer indisponível para uma nova aplicação, causando o erro EADDRINUSE (Address already in use) se você tentar reiniciar o serviço imediatamente.
+
+2. Conexões de Banco de Dados Órfãs
+
+O mesmo princípio se aplica às conexões com bancos de dados. Ao ser morto com kill -9, o processo da aplicação não envia o comando de desconexão (ou o pacote FIN do TCP) para o servidor de banco de dados.
+
+Como resultado, o servidor de banco de dados não tem como saber que o cliente morreu. Ele mantém a sessão e os recursos associados (locks, cursores, transações) ativos do lado do servidor, acreditando que o cliente ainda está lá. Essas são as conexões órfãs. O servidor só as liberará quando o mecanismo de keepalive do TCP (que por padrão pode levar horas no Linux) ou um timeout de sessão do próprio banco de dados entrar em ação. Enquanto isso, esses recursos ficam "presos", podendo esgotar o pool de conexões do banco e bloquear outras operações.
+
+O ponto mais crítico no Node.js é que server.close() não fecha conexões ociosas (keep-alive). É preciso usar métodos adicionais.
+
+Em Python, a abordagem depende se você está usando asyncio ou código síncrono.
+
+Com asyncio (FastAPI, aiohttp, etc.):
+Use loop.add_signal_handler para integrar o sinal ao loop de eventos.
+
+Alternativa síncrona (ex: com signal.signal):
+Se sua aplicação não for asyncio, você pode usar um threading.Event para coordenar a parada, já que o handler de sinal em Python é executado na thread principal e deve ser o mais simples possível.

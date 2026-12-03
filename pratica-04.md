@@ -61,3 +61,21 @@ Depois dei permissão de apenas leitura e escrita para o dono. Para o resto some
     Isso é seguro pois a chave garante que quem tem acesso ao servidor possa ser facilmente configurado e monitorado. E em caso de acesso indevido, é só mudar as chaves públicas do servidor.
 
 2.  Pois a porta 22 é a porta padrão do SSH. Seu servidor vai ficar de fácil acesso para bots acharem e poderão fazer BRUTE FORCE no seu servidor se ele tiver somente com login e senha.
+
+## Atividade 4: Experimentação com Inteligência Artificial
+
+OpenSSH é mais rígido que a chave privada. Permissions too open não é um capricho, é uma decisão intencional para proteger o segredo mais crítico de autenticação SSG.
+
+A página de manual do ssh(1) é explícita ao afirmar que os arquivos de chave privada "contêm dados sensíveis e devem ser legíveis pelo usuário, mas não acessíveis por outros (leitura/escrita/execução). O ssh simplesmente ignorará um arquivo de chave privada se ele for acessível por outros."
+
+A lógica por trás dessa recusa baseia-se em princípios fundamentais de segurança:
+
+1. Confidencialidade do Segredo
+
+2. Integridade do Arquivo
+
+3. Prevenção de Erros Acidentais (Fail-Safe)
+
+Damien Miller, desenvolvedor do OpenSSH, declarou em lista de discussão:
+
+> "Não planejamos remover esta verificação. A exposição acidental de chaves ainda é um problema infelizmente comum e, embora esta verificação não seja perfeita, tenho certeza de que evita configurações incorretas do mundo real o suficiente para justificar sua existência contínua."
